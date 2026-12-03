@@ -8,7 +8,7 @@
 		"type": "git",
 		"url": "https://github.com/lemonade-sdk/lemonade-vscode"
 	},
-	"version": "0.0.12",
+	"version": "0.0.13",
 	"engines": {
 		"vscode": "^1.109.0"
 	},
@@ -91,7 +91,7 @@
 				},
 				"lemonade.maxOutputTokens": {
 					"type": "integer",
-					"default": 65536,
+					"default": 32000,
 					"minimum": 1,
 					"maximum": 262144,
 					"description": "Maximum response tokens advertised to VS Code and requested from Lemonade."

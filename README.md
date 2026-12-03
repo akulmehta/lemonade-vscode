@@ -66,7 +66,7 @@ Configure the provider in VS Code's `settings.json`:
 
 ```json
 {
-    "lemonade.maxOutputTokens": 65536,
+    "lemonade.maxOutputTokens": 32000,
     "lemonade.requestTimeout": 900000,
     "lemonade.enableVisionForAll": false,
     "lemonade.visionModels": ["qwen-vl", "llava"]
@@ -75,7 +75,7 @@ Configure the provider in VS Code's `settings.json`:
 
 | Setting | Default | Description |
 |---|---|---|
-| `lemonade.maxOutputTokens` | `65536` | Maximum response tokens advertised to VS Code and requested from Lemonade (1 to 262144). |
+| `lemonade.maxOutputTokens` | `32000` | Maximum response tokens advertised to VS Code and requested from Lemonade (1 to 262144). |
 | `lemonade.requestTimeout` | `300000` ms | Total extension-to-Lemonade request timeout in milliseconds (10000 to 3600000 ms). |
 | `lemonade.enableVisionForAll` | `false` | Force-enable vision/image support for all models from the Lemonade server. |
 | `lemonade.visionModels` | `[]` | List of model IDs or substring names to explicitly enable vision/image support for (e.g. `["qwen-vl", "llava"]`). |
