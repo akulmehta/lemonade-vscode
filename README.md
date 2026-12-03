@@ -77,6 +77,7 @@ Configure the provider in VS Code's `settings.json`:
 |---|---|---|
 | `lemonade.maxOutputTokens` | `32000` | Maximum response tokens advertised to VS Code and requested from Lemonade (1 to 262144). |
 | `lemonade.requestTimeout` | `300000` ms | Total extension-to-Lemonade request timeout in milliseconds (10000 to 3600000 ms). |
+| `lemonade.requestLogging` | `true` | Log one START and one END line per chat request to the **Lemonade Requests** output channel (message counts, short content fingerprints, a 100-character preview of the last message, duration, outcome). Flags duplicate and parallel requests. |
 | `lemonade.enableVisionForAll` | `false` | Force-enable vision/image support for all models from the Lemonade server. |
 | `lemonade.visionModels` | `[]` | List of model IDs or substring names to explicitly enable vision/image support for (e.g. `["qwen-vl", "llava"]`). |
 

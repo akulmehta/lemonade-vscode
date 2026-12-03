@@ -13,6 +13,7 @@ import { convertTools, convertMessages, filterModels, findMissingModels, isDataP
 import { ChatStreamParser } from "./streamParser";
 import type { LemonadeEndpoint, LemonadeModel, LemonadeModelsResponse } from "./types";
 import { resolveModelContextLengths } from "./modelContext";
+import { requestLog, summarizeRequest, type RequestHandle, type RequestEndInfo } from "./requestLog";
 
 const DEFAULT_BASE_URL = "http://localhost:13305/api/v1";
 const DEFAULT_MAX_OUTPUT_TOKENS = 16000;
@@ -423,10 +424,22 @@ export class LemonadeChatModelProvider implements LanguageModelChatProvider {
 		const abortController = new AbortController();
 		const cancellation = token.onCancellationRequested(() => abortController.abort());
 		let requestBody: Record<string, unknown> | undefined;
+		// Diagnostic request log (see requestLog.ts): what was sent and how it ended.
+		let logHandle: RequestHandle | undefined;
+		let logOutcome: RequestEndInfo["outcome"] = "error";
+		let logError: string | undefined;
+		let logUsage: Record<string, unknown> | undefined;
+		let logTextChars = 0;
+		let logToolCalls = 0;
 		const trackingProgress: Progress<LanguageModelResponsePart> = {
 			report: (part) => {
 				if (token.isCancellationRequested) {
 					return;
+				}
+				if (part instanceof vscode.LanguageModelTextPart) {
+					logTextChars += part.value.length;
+				} else if (part instanceof vscode.LanguageModelToolCallPart) {
+					logToolCalls++;
 				}
 				try {
 					progress.report(part);
@@ -525,6 +538,21 @@ export class LemonadeChatModelProvider implements LanguageModelChatProvider {
 				return;
 			}
 
+			try {
+				const body = JSON.stringify(requestBody);
+				logHandle = requestLog.begin({
+					model: realModelId,
+					summary: summarizeRequest(openaiMessages as unknown as Record<string, unknown>[], body.length),
+					tools: toolConfig.tools?.length ?? 0,
+					toolMode: options.toolMode === vscode.LanguageModelChatToolMode.Required ? "required" : "auto",
+					maxTokens: requestBody.max_tokens as number,
+					requestedMaxTokens: typeof requestedTokens === "number" ? requestedTokens : undefined,
+					modelOptionKeys: Object.keys(options.modelOptions ?? {}),
+				});
+			} catch {
+				// Logging must never affect a chat request.
+			}
+
 			const requestTimeout = resolveRequestTimeout();
 			let timeoutHit = false;
 			const timeoutId = setTimeout(() => {
@@ -564,8 +592,11 @@ export class LemonadeChatModelProvider implements LanguageModelChatProvider {
 				if (usagePart) {
 					trackingProgress.report(usagePart);
 				}
+				logUsage = parser.usage;
+				logOutcome = token.isCancellationRequested ? "cancelled" : "done";
 			} catch (fetchErr) {
 				if (timeoutHit) {
+					logOutcome = "timeout";
 					throw new Error(`[Lemonade] Request timed out after ${requestTimeout}ms. You can increase this with the lemonade.requestTimeout setting.`);
 				}
 				throw fetchErr;
@@ -574,8 +605,13 @@ export class LemonadeChatModelProvider implements LanguageModelChatProvider {
 			}
 		} catch (err) {
 			if (token.isCancellationRequested && abortController.signal.aborted) {
+				logOutcome = "cancelled";
 				return;
 			}
+			if (logOutcome !== "timeout") {
+				logOutcome = "error";
+			}
+			logError = err instanceof Error ? err.message : String(err);
 			console.error("[Lemonade Model Provider] Chat request failed", {
 				modelId: model.id,
 				messageCount: messages.length,
@@ -583,6 +619,7 @@ export class LemonadeChatModelProvider implements LanguageModelChatProvider {
 			});
 			throw err;
 		} finally {
+			logHandle?.end({ outcome: logOutcome, error: logError, usage: logUsage, textChars: logTextChars, toolCalls: logToolCalls });
 			cancellation.dispose();
 			// Also close an unread response body if processing ended early.
 			abortController.abort();

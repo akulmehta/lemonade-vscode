@@ -8,7 +8,7 @@
 		"type": "git",
 		"url": "https://github.com/lemonade-sdk/lemonade-vscode"
 	},
-	"version": "0.0.13",
+	"version": "0.0.14",
 	"engines": {
 		"vscode": "^1.109.0"
 	},
@@ -95,6 +95,11 @@
 					"minimum": 1,
 					"maximum": 262144,
 					"description": "Maximum response tokens advertised to VS Code and requested from Lemonade."
+				},
+				"lemonade.requestLogging": {
+					"type": "boolean",
+					"default": true,
+					"description": "Write one START and one END line per chat request to the \"Lemonade Requests\" output channel (message counts, content fingerprints, a 100-character preview of the last message, duration, outcome). Used to find duplicate or parallel requests."
 				},
 				"lemonade.requestTimeout": {
 					"type": "integer",
